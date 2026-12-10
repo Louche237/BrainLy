@@ -1,0 +1,40 @@
+{
+  "name": "brainly",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "predev": "node scripts/setup-local-db.mjs",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "prestart": "node scripts/setup-local-db.mjs",
+    "start": "next start",
+    "lint": "eslint .",
+    "db:local": "node scripts/setup-local-db.mjs",
+    "db:persistent": "node scripts/setup-persistent-mysql.mjs",
+    "db:migrate:ai": "node scripts/migrate-ai-analytics.mjs"
+  },
+  "dependencies": {
+    "@serwist/next": "^9.6.0",
+    "lucide-react": "^1.89.0",
+    "mysql2": "^3.26.6",
+    "next": "16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@next/eslint-plugin-next": "16.5.1",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "autoprefixer": "^10.0.1",
+    "eslint": "^10.16.0",
+    "postcss": "^8",
+    "serwist": "^9.6.0",
+    "tailwindcss": "^3.3.0",
+    "typescript": "^5",
+    "typescript-eslint": "^8.75.0"
+  }
+}
