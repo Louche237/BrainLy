@@ -271,10 +271,10 @@ export default function AdminDashboard() {
           <BrandMark className="h-11 w-11 rounded-2xl bg-white p-1 object-contain" />
           <div><p className="font-black tracking-tight">BrainLy</p><p className="text-xs text-slate-400">Administration</p></div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:space-y-1 lg:px-3" aria-label="Administration">
+        <nav className="grid grid-cols-2 gap-1 px-3 pb-3 lg:block lg:space-y-1 lg:px-3" aria-label="Administration">
           {tabs.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" onClick={() => { setActiveTab(id); setFormError(''); setNotice(''); }} aria-current={activeTab === id ? 'page' : undefined} className={`inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm font-bold transition-colors lg:flex lg:w-full lg:px-4 ${activeTab === id ? 'bg-teal-700 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}>
-              <Icon size={19} aria-hidden="true" /><span>{label}</span>
+            <button key={id} type="button" onClick={() => { setActiveTab(id); setFormError(''); setNotice(''); }} aria-current={activeTab === id ? 'page' : undefined} className={`flex min-h-11 min-w-0 w-full items-center justify-start gap-2 rounded-xl px-2.5 text-left text-[11px] font-bold transition-colors sm:text-sm lg:px-4 ${activeTab === id ? 'bg-teal-700 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}>
+              <Icon className="shrink-0" size={18} aria-hidden="true" /><span className="min-w-0 truncate">{label}</span>
             </button>
           ))}
         </nav>
@@ -485,8 +485,25 @@ export default function AdminDashboard() {
             <section className="space-y-4">
               <div><h2 className="text-xl font-black">Résultats des étudiants</h2><p className="mt-1 text-sm text-slate-600">Chaque résultat est associé aux informations du compte qui a passé l’évaluation.</p></div>
               {data.scores.length === 0 ? <div className="card py-14 text-center"><Check size={32} className="mx-auto mb-3 text-slate-300" aria-hidden="true" /><h3 className="font-bold">Aucun résultat enregistré</h3><p className="mt-2 text-sm text-slate-500">Les résultats apparaîtront ici après les évaluations.</p></div> : (
-                <div className="card overflow-hidden p-0">
-                  <div className="overflow-x-auto">
+                <>
+                  <ul className="space-y-3 xl:hidden" aria-label="Résultats des étudiants">
+                    {data.scores.map((score) => (
+                      <li key={score.id} className="card flex min-w-0 items-start gap-3 p-4">
+                        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xs font-black ${score.totalQuestions && score.score / score.totalQuestions >= 0.5 ? 'bg-teal-50 text-teal-800' : 'bg-orange-50 text-orange-800'}`}>{score.score}/{score.totalQuestions}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words text-sm font-extrabold text-slate-900">{score.studentName}</p>
+                          <p className="mt-1 break-all text-xs text-slate-500">{score.studentEmail}</p>
+                          <p className="mt-3 break-words text-sm font-semibold text-slate-700">{score.evaluationTitle}</p>
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-500">
+                            <span>{score.studentClass || 'Classe non renseignée'}</span>
+                            <time dateTime={score.completedAt}>{new Date(score.completedAt).toLocaleDateString('fr-FR')}</time>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="card hidden overflow-hidden p-0 xl:block">
+                    <div className="overflow-x-auto">
                     <table className="w-full min-w-[760px] text-left">
                       <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th className="px-5 py-4 font-extrabold">Étudiant</th><th className="px-5 py-4 font-extrabold">Classe</th><th className="px-5 py-4 font-extrabold">Évaluation</th><th className="px-5 py-4 font-extrabold">Résultat</th><th className="px-5 py-4 font-extrabold">Date</th></tr></thead>
                       <tbody className="divide-y divide-slate-100">
@@ -499,8 +516,9 @@ export default function AdminDashboard() {
                         </tr>)}
                       </tbody>
                     </table>
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </section>
           )}
