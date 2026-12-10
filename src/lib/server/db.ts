@@ -16,11 +16,12 @@ export function getPool(): Pool {
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD || '',
       database: process.env.DB_NAME,
+      ssl: process.env.DB_SSL === 'true' ? {} : undefined,
       allowPublicKeyRetrieval: ['localhost', '127.0.0.1', '::1'].includes(process.env.DB_HOST),
       charset: 'utf8mb4',
       timezone: 'Z',
       waitForConnections: true,
-      connectionLimit: 8,
+      connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 4),
       queueLimit: 0,
     });
   }

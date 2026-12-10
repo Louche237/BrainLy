@@ -3,6 +3,8 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { upload as uploadToBlob } from '@vercel/blob/client';
 import {
   ArrowUpRight,
   BookOpen,
@@ -11,6 +13,7 @@ import {
   Copy,
   GraduationCap,
   LoaderCircle,
+  LogOut,
   Mail,
   Plus,
   PlusCircle,
@@ -55,10 +58,12 @@ const tabs: { id: AdminTab; label: string; icon: typeof ClipboardList }[] = [
 ];
 
 export default function AdminDashboard() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>('evaluations');
   const [data, setData] = useState<DashboardData>({ evaluations: [], scores: [], requests: [], students: [], courses: [] });
   const [isLoading, setIsLoading] = useState(true);
-  const [isLocalAdmin, setIsLocalAdmin] = useState<boolean | null>(null);
+  const [canAccessAdmin, setCanAccessAdmin] = useState<boolean | null>(null);
+  const [isLocalHost, setIsLocalHost] = useState(true);
   const [isCreatingEvaluation, setIsCreatingEvaluation] = useState(false);
   const [isGeneratingQuestions, setIsGeneratingQuestions] = useState(false);
   const [isUploadingCourse, setIsUploadingCourse] = useState(false);
@@ -92,17 +97,29 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const host = window.location.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-    setIsLocalAdmin(['localhost', '127.0.0.1', '::1'].includes(host) || host.endsWith('.localhost'));
+    const isLocal = ['localhost', '127.0.0.1', '::1'].includes(host) || host.endsWith('.localhost');
+    setIsLocalHost(isLocal);
+    if (isLocal) {
+      setCanAccessAdmin(true);
+      return;
+    }
+
+    let isCurrent = true;
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((payload) => { if (isCurrent) setCanAccessAdmin(payload?.user?.role === 'admin'); })
+      .catch(() => { if (isCurrent) setCanAccessAdmin(false); });
+    return () => { isCurrent = false; };
   }, []);
 
   useEffect(() => {
-    if (isLocalAdmin !== true) {
-      if (isLocalAdmin === false) setIsLoading(false);
+    if (canAccessAdmin !== true) {
+      if (canAccessAdmin === false) setIsLoading(false);
       return;
     }
     setOrigin((process.env.NEXT_PUBLIC_APP_URL || window.location.origin).replace(/\/$/, ''));
     refreshOverview().catch((error: unknown) => setFormError(error instanceof Error ? error.message : 'Erreur de chargement.')).finally(() => setIsLoading(false));
-  }, [isLocalAdmin, refreshOverview]);
+  }, [canAccessAdmin, refreshOverview]);
 
   useEffect(() => {
     if (!selectedFile) {
@@ -233,7 +250,32 @@ export default function AdminDashboard() {
     setIsUploadingCourse(true);
     const formData = new FormData(formElement);
     try {
-      const response = await fetch('/api/admin/courses', { method: 'POST', body: formData });
+      let response: Response;
+      if (process.env.NEXT_PUBLIC_USE_VERCEL_BLOB === 'true') {
+        const file = formData.get('file');
+        if (!(file instanceof File) || file.size === 0) throw new Error('Choisissez un fichier de cours valide.');
+        const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100);
+        const blob = await uploadToBlob(`uploads/${crypto.randomUUID()}-${safeName}`, file, {
+          access: 'public',
+          handleUploadUrl: '/api/admin/courses/upload',
+          multipart: file.size > 5 * 1024 * 1024,
+        });
+        response = await fetch('/api/admin/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: formData.get('title'),
+            subject: formData.get('subject'),
+            content: formData.get('content'),
+            notions: formData.get('notions'),
+            resourceUrl: blob.url,
+            resourceName: file.name,
+            resourceType: file.type === 'application/pdf' ? 'pdf' : 'image',
+          }),
+        });
+      } else {
+        response = await fetch('/api/admin/courses', { method: 'POST', body: formData });
+      }
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         setFormError(result.error ?? 'Impossible d’ajouter ce support.');
@@ -250,11 +292,17 @@ export default function AdminDashboard() {
     }
   }
 
-  if (isLocalAdmin === null) {
-    return <main className="grid min-h-screen place-items-center bg-[#f4f8f8] p-5"><div className="card px-7 py-8 text-slate-600">Vérification de l’accès local…</div></main>;
+  async function handleAdminLogout() {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    router.replace('/compte?mode=login');
+    router.refresh();
   }
-  if (!isLocalAdmin) {
-    return <main className="grid min-h-screen place-items-center bg-[#f4f8f8] p-5"><section className="card max-w-md p-7 text-center"><h1 className="text-xl font-black">Interface locale uniquement</h1><p className="mt-3 text-sm leading-6 text-slate-600">Ouvrez l’administration depuis cet ordinateur à l’adresse localhost.</p><Link href="/" className="btn-primary mt-6 w-full">Retour à l’espace étudiant</Link></section></main>;
+
+  if (canAccessAdmin === null) {
+    return <main className="grid min-h-screen place-items-center bg-[#f4f8f8] p-5"><div className="card px-7 py-8 text-slate-600">Vérification des droits d’accès…</div></main>;
+  }
+  if (!canAccessAdmin) {
+    return <main className="grid min-h-screen place-items-center bg-[#f4f8f8] p-5"><section className="card max-w-md p-7 text-center"><h1 className="text-xl font-black">Accès administrateur requis</h1><p className="mt-3 text-sm leading-6 text-slate-600">Connectez-vous avec le compte administrateur autorisé à gérer cette plateforme.</p><Link href="/compte?mode=login&next=%2Fadmin" className="btn-primary mt-6 w-full">Connexion administrateur</Link></section></main>;
   }
 
   const selectedStudentScores = selectedStudent
@@ -281,8 +329,8 @@ export default function AdminDashboard() {
         <div className="hidden px-6 pb-6 pt-8 lg:block">
           <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-teal-300">Mode actuel</p>
-            <p className="mt-2 text-sm font-semibold text-white">Accès administrateur direct</p>
-            <p className="mt-1 text-xs leading-5 text-slate-400">Aucune authentification administrateur n’est requise.</p>
+            <p className="mt-2 text-sm font-semibold text-white">Administration BrainLy</p>
+            <p className="mt-1 text-xs leading-5 text-slate-400">Accès local direct en développement ; compte administrateur requis en ligne.</p>
           </div>
         </div>
       </aside>
@@ -295,7 +343,10 @@ export default function AdminDashboard() {
               <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Tableau de bord</h1>
               <p className="mt-1 text-sm text-slate-600">Évaluations, résultats, étudiants et ressources de cours.</p>
             </div>
-            <Link href="/" className="btn-quiet self-start sm:self-auto"><GraduationCap size={18} aria-hidden="true" />Voir l’espace étudiant</Link>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <Link href="/" className="btn-quiet"><GraduationCap size={18} aria-hidden="true" />Voir l’espace étudiant</Link>
+              {!isLocalHost && <button type="button" onClick={() => void handleAdminLogout()} className="btn-quiet"><LogOut size={18} aria-hidden="true" />Déconnexion</button>}
+            </div>
           </div>
         </header>
 

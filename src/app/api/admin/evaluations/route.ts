@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { localAdminOnly } from '@/lib/server/local-admin';
+import { adminAccess } from '@/lib/server/local-admin';
 import { insertEvaluation } from '@/lib/server/repository';
 import type { Evaluation, Question } from '@/types';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
-  const blocked = localAdminOnly(request);
+  const blocked = await adminAccess(request);
   if (blocked) return blocked;
   let body: Record<string, unknown>;
   try {

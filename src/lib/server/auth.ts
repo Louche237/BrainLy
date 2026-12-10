@@ -10,7 +10,11 @@ const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7;
 const localSessionSecret = 'brainly-local-session-secret-change-for-deployment';
 
 function getSessionSecret(): string {
-  return process.env.BRAINLY_SESSION_SECRET || localSessionSecret;
+  if (process.env.BRAINLY_SESSION_SECRET) return process.env.BRAINLY_SESSION_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('BRAINLY_SESSION_SECRET doit être défini en production.');
+  }
+  return localSessionSecret;
 }
 
 export function publicUser(user: StoredUser): User {

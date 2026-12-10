@@ -1,8 +1,6 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser, publicUser } from '@/lib/server/auth';
+import { storePublicFile } from '@/lib/server/public-files';
 import { findUserById, updateStudentProfile } from '@/lib/server/repository';
 
 export const runtime = 'nodejs';
@@ -46,11 +44,7 @@ export async function PUT(request: NextRequest) {
     const extension = imageExtensions[photo.type];
     if (!extension) return NextResponse.json({ error: 'Formats acceptés pour la photo : JPG, PNG ou WEBP.' }, { status: 415 });
 
-    const fileName = `${randomUUID()}${extension}`;
-    const directory = path.join(process.cwd(), 'public', 'uploads', 'profiles');
-    await mkdir(directory, { recursive: true });
-    await writeFile(path.join(directory, fileName), Buffer.from(await photo.arrayBuffer()), { flag: 'wx' });
-    avatarUrl = `/uploads/profiles/${fileName}`;
+    avatarUrl = await storePublicFile(photo, 'uploads/profiles', extension);
   }
 
   const updated = await updateStudentProfile(sessionUser.id, { firstName, lastName, className, avatarUrl });

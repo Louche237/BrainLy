@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoaderCircle, LockKeyhole } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
@@ -12,6 +12,10 @@ export default function AccountPage() {
   const [mode, setMode] = useState<Mode>('register');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('mode') === 'login') setMode('login');
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

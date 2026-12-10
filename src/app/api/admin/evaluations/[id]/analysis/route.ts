@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { analyzeEvaluation } from '@/lib/server/ai';
-import { localAdminOnly } from '@/lib/server/local-admin';
+import { adminAccess } from '@/lib/server/local-admin';
 import { getEvaluationAnalytics } from '@/lib/server/repository';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const blocked = localAdminOnly(request);
+  const blocked = await adminAccess(request);
   if (blocked) return blocked;
 
   const { id } = await context.params;

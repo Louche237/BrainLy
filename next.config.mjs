@@ -17,6 +17,9 @@ const nextConfig = {
   reactStrictMode: true,
   devIndicators: false,
   outputFileTracingRoot: projectRoot,
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: '**.public.blob.vercel-storage.com' }],
+  },
 };
 
 export default withSerwist(nextConfig);
