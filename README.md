@@ -54,6 +54,7 @@ Pour un déploiement fonctionnel :
 2. Créez une base MySQL compatible, par exemple un cluster [TiDB Cloud Starter](https://docs.pingcap.com/tidbcloud/select-cluster-tier/?plan=starter), puis appliquez `database/schema.sql`.
 3. Créez un stockage public Vercel Blob et reliez-le au projet. Vercel ajoute alors `BLOB_READ_WRITE_TOKEN`.
 4. Ajoutez les variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=true`, `DB_CONNECTION_LIMIT=4`, `BRAINLY_SESSION_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_USE_VERCEL_BLOB=true`, `XAI_API_KEY` et `XAI_MODEL` aux variables d’environnement de production.
-5. Après avoir créé le premier compte depuis la page d’inscription, configurez son rôle avec `npm run db:promote-admin -- adresse@example.com`, en pointant `.env.local` vers la base hébergée.
+5. Pour importer les données locales, copiez `.env.migration.example` en `.env.migration.local`, renseignez les identifiants de la base cible et le jeton Blob, puis lancez `npm run db:migrate:cloud`. Le script demande confirmation, refuse une base cible déjà remplie, copie les comptes, cours, évaluations et résultats, puis transfère les photos et supports locaux vers Blob. Il conserve les identifiants et les hachages de mots de passe.
+6. Après l’import, configurez `.env.local` ou les variables Vercel avec les identifiants de la base cible. Vous pourrez ensuite promouvoir un compte déjà importé avec `npm run db:promote-admin -- adresse@example.com`.
 
 TiDB Cloud Starter exige TLS et parle le protocole MySQL. Pour Grok, utilisez une clé xAI active et gardez-la dans les secrets de Vercel ; ne la placez pas dans GitHub.

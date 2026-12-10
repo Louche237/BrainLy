@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "db:local": "node scripts/setup-local-db.mjs",
     "db:promote-admin": "node scripts/promote-admin.mjs",
+    "db:migrate:cloud": "node scripts/migrate-to-cloud.mjs",
     "db:persistent": "node scripts/setup-persistent-mysql.mjs",
     "db:migrate:ai": "node scripts/migrate-ai-analytics.mjs"
   },
